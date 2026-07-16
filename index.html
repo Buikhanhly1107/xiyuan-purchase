@@ -264,7 +264,7 @@
 
           <div class="message" id="message" role="status" aria-live="polite"></div>
           <div class="form-footer">
-            <div class="sync"><span class="sync-dot"></span><span>Đồng bộ với Google Form · 自动保存到表格</span></div>
+            <div class="sync"><span class="sync-dot"></span><span id="catalog-status">Đang đồng bộ Danh mục… / 正在同步</span></div>
             <button class="submit" id="submit-button" type="submit">Gửi yêu cầu 下单 →</button>
           </div>
           <div class="fallback">Nếu cần, bạn vẫn có thể <a href="https://docs.google.com/forms/d/e/1FAIpQLSdtVZWBtpXsXloH0nWZosGEDHKMMzd3qQI6SeLlDo-BpjOBvg/viewform" target="_blank" rel="noopener">mở Google Form gốc</a>.</div>
@@ -279,7 +279,9 @@
     <input name="entry.1552090422_month" id="g-request-month">
     <input name="entry.1552090422_day" id="g-request-day">
     <input name="entry.1000302853" id="g-requester">
+    <input name="entry.1000302853.other_option_response" id="g-requester-other" disabled>
     <input name="entry.497966410" id="g-project">
+    <input name="entry.497966410.other_option_response" id="g-project-other" disabled>
     <input name="entry.1537122694" id="g-materials">
     <input name="entry.1870139854" id="g-urgency">
     <input name="entry.380240858_year" id="g-needed-year">
@@ -309,12 +311,81 @@
     const message = document.querySelector('#message');
     const submitButton = document.querySelector('#submit-button');
     const iframe = document.querySelector('#submission-frame');
+    const catalogStatus = document.querySelector('#catalog-status');
+    const requesterSelect = document.querySelector('#requester');
+    const projectSelect = document.querySelector('#project');
+    const googleFormRequesters = new Set([...requesterSelect.options].map(option => option.value).filter(Boolean));
+    const googleFormProjects = new Set([...projectSelect.options].map(option => option.value).filter(Boolean));
     let submissionPending = false;
 
     function localToday() {
-      const now = new Date();
-      const offset = now.getTimezoneOffset() * 60000;
-      return new Date(now - offset).toISOString().slice(0, 10);
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date());
+      const value = Object.fromEntries(parts.map(part => [part.type, part.value]));
+      return `${value.year}-${value.month}-${value.day}`;
+    }
+
+    function replaceSelectOptions(select, values, placeholder) {
+      const current = select.value;
+      const uniqueValues = [...new Set(values.map(value => String(value || '').trim()).filter(Boolean))];
+      if (!uniqueValues.length) return;
+      select.innerHTML = '';
+      const emptyOption = document.createElement('option');
+      emptyOption.value = '';
+      emptyOption.textContent = placeholder;
+      select.appendChild(emptyOption);
+      uniqueValues.forEach(value => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = value;
+        select.appendChild(option);
+      });
+      if (uniqueValues.includes(current)) select.value = current;
+    }
+
+    function loadCatalog() {
+      let settled = false;
+      const finish = (text) => {
+        if (settled) return;
+        settled = true;
+        catalogStatus.textContent = text;
+      };
+      const timeout = window.setTimeout(() => finish('Đang dùng danh mục dự phòng / 使用备用目录'), 8000);
+
+      window.google = window.google || {};
+      window.google.visualization = window.google.visualization || {};
+      window.google.visualization.Query = window.google.visualization.Query || {};
+      window.google.visualization.Query.setResponse = response => {
+        window.clearTimeout(timeout);
+        if (response.status !== 'ok' || !response.table?.rows) {
+          finish('Đang dùng danh mục dự phòng / 使用备用目录');
+          return;
+        }
+        const requesters = [];
+        const projects = [];
+        response.table.rows.forEach(row => {
+          const requester = row.c?.[0]?.v;
+          const project = row.c?.[1]?.v;
+          if (requester) requesters.push(requester);
+          if (project) projects.push(project);
+        });
+        replaceSelectOptions(requesterSelect, requesters, 'Chọn người yêu cầu');
+        replaceSelectOptions(projectSelect, projects, 'Chọn công trình');
+        finish('Danh mục đã đồng bộ từ Google Sheet / 已同步');
+      };
+
+      const query = 'select A,B where A is not null or B is not null';
+      const script = document.createElement('script');
+      script.async = true;
+      script.onerror = () => {
+        window.clearTimeout(timeout);
+        finish('Đang dùng danh mục dự phòng / 使用备用目录');
+      };
+      script.src = 'https://docs.google.com/spreadsheets/d/1j5osVDVwyTEjkZz1Yi5G5LDPk9dLbdMxa528yxJFz6w/gviz/tq'
+        + '?tqx=out:json&headers=1&sheet=' + encodeURIComponent('Danh mục')
+        + '&tq=' + encodeURIComponent(query) + '&_=' + Date.now();
+      document.head.appendChild(script);
     }
 
     function addMaterial(values = {}) {
@@ -347,6 +418,20 @@
     }
 
     function put(id, value) { document.querySelector(id).value = value; }
+
+    function putGoogleChoice(value, knownValues, mainId, otherId) {
+      const main = document.querySelector(mainId);
+      const other = document.querySelector(otherId);
+      if (knownValues.has(value)) {
+        main.value = value;
+        other.value = '';
+        other.disabled = true;
+      } else {
+        main.value = '__other_option__';
+        other.value = value;
+        other.disabled = false;
+      }
+    }
 
     function buildMaterialText() {
       return [...materials.querySelectorAll('.material-row')].map((row, index) => {
@@ -381,8 +466,8 @@
       put('#g-request-year', requestDate.year);
       put('#g-request-month', requestDate.month);
       put('#g-request-day', requestDate.day);
-      put('#g-requester', document.querySelector('#requester').value);
-      put('#g-project', document.querySelector('#project').value);
+      putGoogleChoice(requesterSelect.value, googleFormRequesters, '#g-requester', '#g-requester-other');
+      putGoogleChoice(projectSelect.value, googleFormProjects, '#g-project', '#g-project-other');
       put('#g-materials', buildMaterialText());
       put('#g-urgency', document.querySelector('#urgency').value);
       put('#g-needed-year', neededDate.year);
@@ -416,6 +501,7 @@
     iframe.addEventListener('load', finishSubmission);
     document.querySelector('#request-date').value = localToday();
     addMaterial();
+    loadCatalog();
   </script>
 </body>
 </html>
