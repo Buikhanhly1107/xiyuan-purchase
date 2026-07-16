@@ -127,6 +127,16 @@
     .remove:disabled { opacity: .35; cursor: default; }
     .extra { grid-column: 2 / -1; }
     .add-row { margin-top: 12px; min-height: 42px; padding: 0 14px; border: 1px dashed #53a68b; border-radius: 11px; color: var(--green); background: #f4fbf7; font-weight: 800; cursor: pointer; }
+    .attachment-box { margin-top: 18px; padding: 16px; border: 1px solid var(--line); border-radius: 17px; background: #fbfcf9; }
+    .attachment-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
+    .attachment-head strong { display: block; font-size: 14px; }
+    .attachment-head small { display: block; margin-top: 3px; color: var(--muted); }
+    .optional { padding: 5px 8px; border-radius: 999px; color: var(--green); background: var(--green-soft); font-size: 10px; font-weight: 800; }
+    .file-input { min-height: 48px; padding: 5px; background: white; }
+    .file-input::file-selector-button { min-height: 36px; margin-right: 10px; padding: 0 12px; border: 0; border-radius: 9px; color: white; background: var(--green); font-weight: 750; cursor: pointer; }
+    .file-help { margin-top: 8px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .pin-field { width: min(290px, 100%); margin-top: 13px; }
+    .pin-field[hidden] { display: none; }
     .form-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
     .sync { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
     .sync-dot { width: 9px; height: 9px; border-radius: 50%; background: #25a36f; box-shadow: 0 0 0 4px #e1f4e9; }
@@ -262,6 +272,19 @@
           <div class="materials" id="materials"></div>
           <button class="add-row" type="button" id="add-material">＋ Thêm vật tư khác / 添加材料</button>
 
+          <div class="attachment-box">
+            <div class="attachment-head">
+              <div><strong>Đính kèm tệp / 上传文件</strong><small>Ảnh, PDF, Excel hoặc Word</small></div>
+              <span class="optional">KHÔNG BẮT BUỘC</span>
+            </div>
+            <input class="file-input" id="attachments" type="file" multiple accept=".jpg,.jpeg,.png,.pdf,.xls,.xlsx,.doc,.docx,image/jpeg,image/png,application/pdf">
+            <div class="file-help" id="file-summary">Tối đa 3 tệp, tổng dung lượng không quá 10 MB.</div>
+            <div class="field pin-field" id="pin-field" hidden>
+              <label class="required" for="upload-pin">Mã tải tệp / 上传码</label>
+              <input id="upload-pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="Nhập mã 6 số">
+            </div>
+          </div>
+
           <div class="message" id="message" role="status" aria-live="polite"></div>
           <div class="form-footer">
             <div class="sync"><span class="sync-dot"></span><span id="catalog-status">Đang đồng bộ Danh mục… / 正在同步</span></div>
@@ -291,6 +314,11 @@
     <input name="pageHistory" value="0,1">
   </form>
 
+  <iframe name="upload-frame" id="upload-frame" title="Tải tệp đính kèm" hidden></iframe>
+  <form id="upload-form" action="https://script.google.com/macros/s/AKfycbzChLHQm4qPp-81v4CcLEtQdznvP8U3YB0B4-GAmiTY2UtG1GRG9oBuj4WIXkMkJst1Kg/exec" method="post" target="upload-frame" hidden>
+    <textarea name="payload" id="upload-payload"></textarea>
+  </form>
+
   <template id="material-template">
     <div class="material-row">
       <div class="index">1</div>
@@ -311,12 +339,23 @@
     const message = document.querySelector('#message');
     const submitButton = document.querySelector('#submit-button');
     const iframe = document.querySelector('#submission-frame');
+    const uploadForm = document.querySelector('#upload-form');
+    const uploadPayload = document.querySelector('#upload-payload');
+    const attachmentsInput = document.querySelector('#attachments');
+    const fileSummary = document.querySelector('#file-summary');
+    const pinField = document.querySelector('#pin-field');
+    const pinInput = document.querySelector('#upload-pin');
     const catalogStatus = document.querySelector('#catalog-status');
     const requesterSelect = document.querySelector('#requester');
     const projectSelect = document.querySelector('#project');
     const googleFormRequesters = new Set([...requesterSelect.options].map(option => option.value).filter(Boolean));
     const googleFormProjects = new Set([...projectSelect.options].map(option => option.value).filter(Boolean));
+    const allowedFileExtensions = new Set(['jpg', 'jpeg', 'png', 'pdf', 'xls', 'xlsx', 'doc', 'docx']);
+    const maxFiles = 3;
+    const maxTotalBytes = 10 * 1024 * 1024;
     let submissionPending = false;
+    let uploadPending = false;
+    let uploadTimer = null;
 
     function localToday() {
       const parts = new Intl.DateTimeFormat('en-CA', {
@@ -444,6 +483,107 @@
       }).join('\n');
     }
 
+    function getExtension(name) {
+      const match = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+      return match ? match[1] : '';
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function validateFiles() {
+      const files = [...attachmentsInput.files];
+      if (files.length > maxFiles) return { ok: false, error: `Chỉ được chọn tối đa ${maxFiles} tệp.` };
+      const unsupported = files.find(file => !allowedFileExtensions.has(getExtension(file.name)));
+      if (unsupported) return { ok: false, error: `Không hỗ trợ loại tệp: ${unsupported.name}` };
+      const totalBytes = files.reduce((total, file) => total + file.size, 0);
+      if (totalBytes > maxTotalBytes) return { ok: false, error: 'Tổng dung lượng tệp vượt quá 10 MB.' };
+      return { ok: true, files, totalBytes };
+    }
+
+    function resetAttachmentState() {
+      fileSummary.textContent = 'Tối đa 3 tệp, tổng dung lượng không quá 10 MB.';
+      pinField.hidden = true;
+      pinInput.required = false;
+    }
+
+    attachmentsInput.addEventListener('change', () => {
+      const result = validateFiles();
+      if (!result.ok) {
+        attachmentsInput.value = '';
+        resetAttachmentState();
+        showMessage('error', `<strong>${escapeHtml(result.error)}</strong><br>Vui lòng chọn lại tệp.`);
+        return;
+      }
+      message.className = 'message';
+      pinField.hidden = result.files.length === 0;
+      pinInput.required = result.files.length > 0;
+      fileSummary.textContent = result.files.length
+        ? `${result.files.length} tệp đã chọn · ${formatBytes(result.totalBytes)}: ${result.files.map(file => file.name).join(', ')}`
+        : 'Tối đa 3 tệp, tổng dung lượng không quá 10 MB.';
+    });
+
+    function readFileBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error(`Không đọc được tệp ${file.name}.`));
+        reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function submitWithFiles(files) {
+      uploadPending = true;
+      submitButton.disabled = true;
+      submitButton.textContent = 'Đang tải tệp… / 上传中…';
+      try {
+        const encodedFiles = await Promise.all(files.map(async file => ({
+          name: file.name,
+          type: file.type,
+          size: file.size,
+          data: await readFileBase64(file)
+        })));
+        uploadPayload.value = JSON.stringify({
+          pin: pinInput.value,
+          requestDate: document.querySelector('#request-date').value,
+          requester: requesterSelect.value,
+          project: projectSelect.value,
+          urgency: document.querySelector('#urgency').value,
+          neededDate: document.querySelector('#needed-date').value,
+          materials: buildMaterialText(),
+          files: encodedFiles
+        });
+        uploadForm.submit();
+        uploadTimer = window.setTimeout(() => {
+          failUpload('Quá thời gian chờ Google Drive. Vui lòng thử lại.');
+        }, 90000);
+      } catch (error) {
+        failUpload(error.message || 'Không thể đọc tệp đính kèm.');
+      }
+    }
+
+    function isAppsScriptOrigin(origin) {
+      return origin === 'https://script.google.com' || origin.endsWith('.googleusercontent.com');
+    }
+
+    window.addEventListener('message', event => {
+      if (!uploadPending || !isAppsScriptOrigin(event.origin) || event.data?.source !== 'xiyuan-upload') return;
+      window.clearTimeout(uploadTimer);
+      if (event.data.ok) {
+        finishFileSubmission(event.data);
+      } else {
+        failUpload(event.data.error || 'Google Drive không thể lưu tệp.');
+      }
+    });
+
+    function escapeHtml(value) {
+      return String(value || '').replace(/[&<>'"]/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+      })[character]);
+    }
+
     function showMessage(type, html) {
       message.className = `message show ${type}`;
       message.innerHTML = html;
@@ -452,12 +592,27 @@
 
     document.querySelector('#add-material').addEventListener('click', () => addMaterial());
 
-    purchaseForm.addEventListener('submit', event => {
+    purchaseForm.addEventListener('submit', async event => {
       event.preventDefault();
       message.className = 'message';
       if (!purchaseForm.checkValidity()) {
         purchaseForm.reportValidity();
         showMessage('error', '<strong>Vui lòng điền đủ các ô bắt buộc.</strong><br>请填写所有必填信息。');
+        return;
+      }
+
+      const fileResult = validateFiles();
+      if (!fileResult.ok) {
+        showMessage('error', `<strong>${escapeHtml(fileResult.error)}</strong><br>Vui lòng chọn lại tệp.`);
+        return;
+      }
+      if (fileResult.files.length) {
+        if (!/^\d{6}$/.test(pinInput.value)) {
+          showMessage('error', '<strong>Vui lòng nhập đúng mã tải tệp gồm 6 số.</strong><br>请输入6位上传码。');
+          pinInput.focus();
+          return;
+        }
+        await submitWithFiles(fileResult.files);
         return;
       }
 
@@ -492,9 +647,34 @@
       showMessage('success', `<strong>Đã gửi yêu cầu 下单 thành công.</strong><br>${requester} · ${project}<br>Dữ liệu đã được chuyển tới Google Form và Sheet 下单.`);
       submitButton.disabled = false;
       submitButton.textContent = 'Gửi yêu cầu 下单 →';
+      resetPurchaseForm();
+    }
+
+    function finishFileSubmission(data) {
+      if (!uploadPending) return;
+      uploadPending = false;
+      const requester = requesterSelect.value;
+      const project = projectSelect.value;
+      showMessage('success', `<strong>Đã gửi yêu cầu và tải tệp thành công.</strong><br>${escapeHtml(requester)} · ${escapeHtml(project)}<br>Mã yêu cầu: ${escapeHtml(data.orderId)} · ${Number(data.fileCount || 0)} tệp.`);
+      submitButton.disabled = false;
+      submitButton.textContent = 'Gửi yêu cầu 下单 →';
+      resetPurchaseForm();
+    }
+
+    function failUpload(error) {
+      if (!uploadPending) return;
+      uploadPending = false;
+      window.clearTimeout(uploadTimer);
+      submitButton.disabled = false;
+      submitButton.textContent = 'Gửi yêu cầu 下单 →';
+      showMessage('error', `<strong>Chưa thể tải tệp.</strong><br>${escapeHtml(error)}`);
+    }
+
+    function resetPurchaseForm() {
       purchaseForm.reset();
       materials.innerHTML = '';
       document.querySelector('#request-date').value = localToday();
+      resetAttachmentState();
       addMaterial();
     }
 
