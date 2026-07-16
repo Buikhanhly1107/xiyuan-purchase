@@ -314,11 +314,6 @@
     <input name="pageHistory" value="0,1">
   </form>
 
-  <iframe name="upload-frame" id="upload-frame" title="Tải tệp đính kèm" hidden></iframe>
-  <form id="upload-form" action="https://script.google.com/macros/s/AKfycbzChLHQm4qPp-81v4CcLEtQdznvP8U3YB0B4-GAmiTY2UtG1GRG9oBuj4WIXkMkJst1Kg/exec" method="post" target="upload-frame" hidden>
-    <textarea name="payload" id="upload-payload"></textarea>
-  </form>
-
   <template id="material-template">
     <div class="material-row">
       <div class="index">1</div>
@@ -339,8 +334,6 @@
     const message = document.querySelector('#message');
     const submitButton = document.querySelector('#submit-button');
     const iframe = document.querySelector('#submission-frame');
-    const uploadForm = document.querySelector('#upload-form');
-    const uploadPayload = document.querySelector('#upload-payload');
     const attachmentsInput = document.querySelector('#attachments');
     const fileSummary = document.querySelector('#file-summary');
     const pinField = document.querySelector('#pin-field');
@@ -353,9 +346,15 @@
     const allowedFileExtensions = new Set(['jpg', 'jpeg', 'png', 'pdf', 'xls', 'xlsx', 'doc', 'docx']);
     const maxFiles = 3;
     const maxTotalBytes = 10 * 1024 * 1024;
+    const uploadEndpoint = 'https://script.google.com/macros/s/AKfycbzChLHQm4qPp-81v4CcLEtQdznvP8U3YB0B4-GAmiTY2UtG1GRG9oBuj4WIXkMkJst1Kg/exec';
     let submissionPending = false;
     let uploadPending = false;
     let uploadTimer = null;
+    let uploadPollTimer = null;
+    let uploadResultScript = null;
+    let uploadCallbackName = '';
+    let uploadRequestId = '';
+    let uploadPollAttempt = 0;
 
     function localToday() {
       const parts = new Intl.DateTimeFormat('en-CA', {
@@ -534,6 +533,79 @@
       });
     }
 
+    function createUploadRequestId() {
+      if (window.crypto?.randomUUID) {
+        return `web_${window.crypto.randomUUID().replace(/-/g, '')}`;
+      }
+      return `web_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`;
+    }
+
+    function clearActiveUploadPoll() {
+      window.clearTimeout(uploadPollTimer);
+      uploadPollTimer = null;
+      if (uploadResultScript) {
+        uploadResultScript.remove();
+        uploadResultScript = null;
+      }
+      if (uploadCallbackName) {
+        try { delete window[uploadCallbackName]; } catch (ignored) { window[uploadCallbackName] = undefined; }
+        uploadCallbackName = '';
+      }
+    }
+
+    function stopUploadPolling() {
+      clearActiveUploadPoll();
+      uploadRequestId = '';
+      uploadPollAttempt = 0;
+    }
+
+    function scheduleUploadPoll(delay) {
+      if (!uploadPending) return;
+      window.clearTimeout(uploadPollTimer);
+      uploadPollTimer = window.setTimeout(pollUploadResult, delay);
+    }
+
+    function pollUploadResult() {
+      if (!uploadPending || !uploadRequestId) return;
+      clearActiveUploadPoll();
+      uploadPollAttempt += 1;
+      uploadCallbackName = `xiyuanUpload_${Date.now().toString(36)}_${uploadPollAttempt}`;
+      const callbackName = uploadCallbackName;
+
+      window[callbackName] = data => {
+        if (callbackName !== uploadCallbackName || !uploadPending) return;
+        clearActiveUploadPoll();
+        if (!data || data.source !== 'xiyuan-upload') {
+          scheduleUploadPoll(2000);
+        } else if (data.pending) {
+          scheduleUploadPoll(1500);
+        } else if (data.ok) {
+          finishFileSubmission(data);
+        } else {
+          failUpload(data.error || 'Google Drive không thể lưu tệp.');
+        }
+      };
+
+      uploadResultScript = document.createElement('script');
+      uploadResultScript.async = true;
+      uploadResultScript.onerror = () => {
+        if (callbackName !== uploadCallbackName) return;
+        clearActiveUploadPoll();
+        scheduleUploadPoll(2000);
+      };
+      uploadResultScript.src = uploadEndpoint
+        + '?callback=' + encodeURIComponent(callbackName)
+        + '&requestId=' + encodeURIComponent(uploadRequestId)
+        + '&_=' + Date.now();
+      document.head.appendChild(uploadResultScript);
+
+      uploadPollTimer = window.setTimeout(() => {
+        if (callbackName !== uploadCallbackName) return;
+        clearActiveUploadPoll();
+        scheduleUploadPoll(2000);
+      }, 10000);
+    }
+
     async function submitWithFiles(files) {
       uploadPending = true;
       submitButton.disabled = true;
@@ -545,7 +617,9 @@
           size: file.size,
           data: await readFileBase64(file)
         })));
-        uploadPayload.value = JSON.stringify({
+        uploadRequestId = createUploadRequestId();
+        const payload = JSON.stringify({
+          requestId: uploadRequestId,
           pin: pinInput.value,
           requestDate: document.querySelector('#request-date').value,
           requester: requesterSelect.value,
@@ -555,28 +629,25 @@
           materials: buildMaterialText(),
           files: encodedFiles
         });
-        uploadForm.submit();
+
         uploadTimer = window.setTimeout(() => {
           failUpload('Quá thời gian chờ Google Drive. Vui lòng thử lại.');
         }, 90000);
+        pollUploadResult();
+
+        const body = new URLSearchParams();
+        body.set('payload', payload);
+        window.fetch(uploadEndpoint, {
+          method: 'POST',
+          mode: 'no-cors',
+          body
+        }).catch(() => {
+          if (uploadPending) failUpload('Không kết nối được với Google Drive. Vui lòng thử lại.');
+        });
       } catch (error) {
         failUpload(error.message || 'Không thể đọc tệp đính kèm.');
       }
     }
-
-    function isAppsScriptOrigin(origin) {
-      return origin === 'https://script.google.com' || origin.endsWith('.googleusercontent.com');
-    }
-
-    window.addEventListener('message', event => {
-      if (!uploadPending || !isAppsScriptOrigin(event.origin) || event.data?.source !== 'xiyuan-upload') return;
-      window.clearTimeout(uploadTimer);
-      if (event.data.ok) {
-        finishFileSubmission(event.data);
-      } else {
-        failUpload(event.data.error || 'Google Drive không thể lưu tệp.');
-      }
-    });
 
     function escapeHtml(value) {
       return String(value || '').replace(/[&<>'"]/g, character => ({
@@ -653,6 +724,8 @@
     function finishFileSubmission(data) {
       if (!uploadPending) return;
       uploadPending = false;
+      window.clearTimeout(uploadTimer);
+      stopUploadPolling();
       const requester = requesterSelect.value;
       const project = projectSelect.value;
       showMessage('success', `<strong>Đã gửi yêu cầu và tải tệp thành công.</strong><br>${escapeHtml(requester)} · ${escapeHtml(project)}<br>Mã yêu cầu: ${escapeHtml(data.orderId)} · ${Number(data.fileCount || 0)} tệp.`);
@@ -665,6 +738,7 @@
       if (!uploadPending) return;
       uploadPending = false;
       window.clearTimeout(uploadTimer);
+      stopUploadPolling();
       submitButton.disabled = false;
       submitButton.textContent = 'Gửi yêu cầu 下单 →';
       showMessage('error', `<strong>Chưa thể tải tệp.</strong><br>${escapeHtml(error)}`);
@@ -675,6 +749,7 @@
       materials.innerHTML = '';
       document.querySelector('#request-date').value = localToday();
       resetAttachmentState();
+      pinInput.value = '';
       addMaterial();
     }
 
