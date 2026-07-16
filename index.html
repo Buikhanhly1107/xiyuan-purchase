@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174f3f">
+  <title>Xiyuan 下单采购平台</title>
+  <style>
+    :root {
+      --ink: #17352d;
+      --muted: #66756f;
+      --green: #1d765d;
+      --green-dark: #164d3d;
+      --green-soft: #e8f4ed;
+      --gold: #e7c678;
+      --line: #dce6df;
+      --paper: #ffffff;
+      --page: #f4f8f3;
+      --danger: #b93838;
+      --shadow: 0 18px 46px rgba(28, 71, 57, .10);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 6% 15%, rgba(211, 232, 215, .65), transparent 29rem),
+        var(--page);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    }
+    button, input, select, textarea { font: inherit; }
+    a { color: inherit; }
+    .shell { min-height: 100vh; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 0 max(24px, calc((100vw - 1320px) / 2));
+      background: rgba(255, 255, 255, .94);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-mark {
+      width: 42px; height: 42px; border-radius: 13px;
+      display: grid; place-items: center;
+      color: white; background: var(--green-dark);
+      font-size: 22px; font-weight: 800; flex: 0 0 auto;
+    }
+    .brand strong { display: block; font-size: 17px; letter-spacing: .01em; }
+    .brand small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; letter-spacing: .16em; }
+    .nav { display: flex; align-items: center; gap: 8px; }
+    .nav a {
+      min-height: 42px; padding: 0 15px; border-radius: 12px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      text-decoration: none; font-size: 14px; font-weight: 700;
+      border: 1px solid var(--line); background: white;
+    }
+    .nav a.primary { color: white; background: var(--green); border-color: var(--green); }
+
+    .main {
+      width: min(1220px, calc(100% - 36px));
+      margin: 40px auto 64px;
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+    .intro {
+      position: sticky; top: 104px;
+      min-height: 570px; padding: 42px 38px;
+      color: white; border-radius: 27px;
+      background:
+        linear-gradient(150deg, rgba(255,255,255,.05), transparent 44%),
+        var(--green-dark);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .intro::after {
+      content: "下单"; position: absolute; right: -22px; bottom: -35px;
+      font-size: 150px; font-weight: 900; color: rgba(255,255,255,.035); transform: rotate(-8deg);
+    }
+    .eyebrow { margin: 0 0 28px; font-size: 11px; font-weight: 800; letter-spacing: .18em; color: #a8d6c7; }
+    .intro h1 { margin: 0; max-width: 300px; font-size: clamp(37px, 4vw, 54px); font-weight: 400; line-height: 1.02; letter-spacing: -.04em; }
+    .intro h1 em { display: block; margin-top: 10px; color: var(--gold); font-family: Georgia, serif; font-weight: 400; }
+    .intro > p { margin: 26px 0 32px; color: #d7e6e0; line-height: 1.7; font-size: 14px; }
+    .steps { display: grid; gap: 17px; position: relative; z-index: 1; }
+    .step { display: grid; grid-template-columns: 31px 1fr; gap: 12px; align-items: center; }
+    .step-number { width: 31px; height: 31px; display: grid; place-items: center; border: 1px solid rgba(231,198,120,.5); border-radius: 50%; color: var(--gold); font-weight: 800; font-size: 12px; }
+    .step strong { display: block; font-size: 14px; }
+    .step small { display: block; margin-top: 2px; color: #9fc3b7; }
+
+    .card { padding: 30px; border: 1px solid var(--line); border-radius: 27px; background: var(--paper); box-shadow: var(--shadow); }
+    .section-title { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
+    .badge { flex: 0 0 auto; padding: 6px 9px; border-radius: 999px; color: var(--green); background: var(--green-soft); font-size: 10px; font-weight: 800; }
+    .section-title h2 { margin: 0; font-size: 20px; font-weight: 650; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 17px; }
+    .field { display: grid; gap: 7px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 12px; font-weight: 800; color: #405c53; }
+    .required::after { content: " *"; color: #b53b3b; }
+    input, select, textarea {
+      width: 100%; min-height: 46px; padding: 10px 13px;
+      color: var(--ink); background: #fbfcf9; border: 1px solid #d9e3dc; border-radius: 12px; outline: none;
+      transition: border .15s, box-shadow .15s, background .15s;
+    }
+    input:focus, select:focus, textarea:focus { background: white; border-color: #3c9a7d; box-shadow: 0 0 0 3px rgba(60,154,125,.12); }
+    input[readonly] { color: #566962; background: #f0f5f1; }
+    textarea { resize: vertical; min-height: 76px; }
+    .materials-head { margin-top: 30px; }
+    .materials { display: grid; gap: 12px; }
+    .material-row {
+      display: grid;
+      grid-template-columns: 34px minmax(150px,1.35fr) minmax(120px,1fr) 90px 92px 40px;
+      gap: 9px; align-items: end;
+      padding: 13px; border: 1px solid var(--line); border-radius: 17px; background: #f8faf7;
+    }
+    .index { width: 29px; height: 29px; align-self: center; display: grid; place-items: center; border-radius: 10px; color: var(--green); background: #dff1e7; font-size: 12px; font-weight: 800; }
+    .remove { width: 38px; height: 42px; padding: 0; border: 0; border-radius: 11px; color: #8b4b4b; background: #f8eaea; cursor: pointer; font-weight: 900; }
+    .remove:disabled { opacity: .35; cursor: default; }
+    .extra { grid-column: 2 / -1; }
+    .add-row { margin-top: 12px; min-height: 42px; padding: 0 14px; border: 1px dashed #53a68b; border-radius: 11px; color: var(--green); background: #f4fbf7; font-weight: 800; cursor: pointer; }
+    .form-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+    .sync { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+    .sync-dot { width: 9px; height: 9px; border-radius: 50%; background: #25a36f; box-shadow: 0 0 0 4px #e1f4e9; }
+    .submit {
+      min-width: 230px; min-height: 50px; padding: 0 20px;
+      border: 0; border-radius: 13px; color: white; background: var(--green);
+      font-weight: 800; cursor: pointer; box-shadow: 0 9px 18px rgba(29,118,93,.17);
+    }
+    .submit:hover { background: #176a53; }
+    .submit:disabled { opacity: .65; cursor: wait; }
+    .message { display: none; margin-top: 18px; padding: 16px 18px; border-radius: 14px; line-height: 1.55; font-size: 14px; }
+    .message.show { display: block; }
+    .message.success { color: #15543f; background: #e4f5ea; border: 1px solid #bce1c9; }
+    .message.error { color: #7e2929; background: #fdeaea; border: 1px solid #efc5c5; }
+    .fallback { margin-top: 17px; text-align: center; color: var(--muted); font-size: 12px; }
+    .fallback a { color: var(--green); font-weight: 700; }
+
+    @media (max-width: 940px) {
+      .main { grid-template-columns: 1fr; margin-top: 24px; }
+      .intro { position: relative; top: 0; min-height: auto; }
+      .intro h1 { max-width: 520px; }
+      .steps { grid-template-columns: repeat(3, 1fr); }
+      .material-row { grid-template-columns: 32px 1fr 1fr 76px 82px 38px; }
+    }
+    @media (max-width: 700px) {
+      .topbar { height: 68px; padding: 0 14px; }
+      .brand strong { font-size: 15px; }
+      .brand small { display: none; }
+      .nav a { padding: 0 11px; font-size: 12px; }
+      .nav a.primary { display: none; }
+      .main { width: min(100% - 20px, 620px); margin-top: 14px; gap: 14px; }
+      .intro { padding: 30px 25px; border-radius: 21px; }
+      .intro > p { margin-bottom: 24px; }
+      .steps { grid-template-columns: 1fr; gap: 12px; }
+      .card { padding: 21px 16px; border-radius: 21px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .material-row { grid-template-columns: 30px minmax(0,1fr) 40px; gap: 10px; }
+      .material-row .field { grid-column: 2 / 3; }
+      .material-row .index { grid-column: 1; grid-row: 1; }
+      .material-row .remove { grid-column: 3; grid-row: 1; }
+      .material-row .extra { grid-column: 2 / 4; }
+      .form-footer { align-items: stretch; flex-direction: column-reverse; }
+      .submit { width: 100%; }
+      .sync { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">惜</div>
+        <div><strong>惜缘采购 · Xiyuan Purchase</strong><small>XIYUAN PROCUREMENT</small></div>
+      </div>
+      <nav class="nav" aria-label="Điều hướng">
+        <a class="primary" href="#order">＋ Gửi 下单</a>
+        <a href="https://docs.google.com/spreadsheets/d/1j5osVDVwyTEjkZz1Yi5G5LDPk9dLbdMxa528yxJFz6w/edit" target="_blank" rel="noopener">☷ Quản lý 采购</a>
+      </nav>
+    </header>
+
+    <main class="main">
+      <aside class="intro">
+        <div class="eyebrow">下单申请 · YÊU CẦU MUA HÀNG</div>
+        <h1>Gửi yêu cầu trong <em>chưa đầy 2 phút.</em></h1>
+        <p>Điền đúng những thông tin cần thiết. Yêu cầu sẽ được chuyển thẳng vào Google Sheet của bộ phận mua hàng.</p>
+        <div class="steps">
+          <div class="step"><span class="step-number">1</span><div><strong>Nhập người yêu cầu</strong><small>填写申请人</small></div></div>
+          <div class="step"><span class="step-number">2</span><div><strong>Thêm vật tư</strong><small>添加材料</small></div></div>
+          <div class="step"><span class="step-number">3</span><div><strong>Kiểm tra và gửi</strong><small>确认并提交</small></div></div>
+        </div>
+      </aside>
+
+      <section class="card" id="order">
+        <form id="purchase-form" novalidate>
+          <div class="section-title"><span class="badge">BƯỚC 1 / 第一步</span><h2>Thông tin yêu cầu</h2></div>
+          <div class="form-grid">
+            <div class="field">
+              <label class="required" for="requester">Người yêu cầu / 下单人</label>
+              <select id="requester" required>
+                <option value="">Chọn người yêu cầu</option>
+                <option>符靖 Fu Jing</option>
+                <option>伍哥 Wu Ge</option>
+                <option>阿玉 A Ngọc</option>
+                <option>阿强 A Cường</option>
+                <option>阿黄 A Thọ</option>
+                <option>阿丹 A Đàn</option>
+                <option>分包 Nhà thầu phụ</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="required" for="project">Công trình / 工程</label>
+              <select id="project" required>
+                <option value="">Chọn công trình</option>
+                <option>BU17一楼冰水管工程 Ống chiller</option>
+                <option>BU17一楼洁净棚工程 Phòng sạch</option>
+                <option>BU17-A3 屋顶</option>
+                <option>LIKAI 立凯E3-3F</option>
+                <option>LIKAi 立凯E2-4F</option>
+                <option>CC&amp;WT防静电兖州工程 (Công trình Diễn Châu)</option>
+                <option>明杰光学 Quang học</option>
+                <option>吉昌 Jichang</option>
+                <option>振硕 ZhenShuo</option>
+                <option>康信昌 Kangxinchang</option>
+                <option>MTS</option>
+                <option>Current Power 科伦特</option>
+                <option>Kersen</option>
+                <option>Wellking 汇景</option>
+                <option>D1</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="required" for="urgency">Mức độ khẩn / 紧急程度</label>
+              <select id="urgency" required>
+                <option value="">Chọn mức độ</option>
+                <option>紧急（当天采购）– Khẩn cấp, mua trong ngày</option>
+                <option>较紧急（1-2天内采购）– Khá khẩn cấp, mua trong 1–2 ngày</option>
+                <option>一般（本周内采购）– Bình thường, mua trong tuần</option>
+                <option>不紧急 – Không khẩn cấp</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="required" for="needed-date">Ngày cần dùng / 预计使用日期</label>
+              <input id="needed-date" type="date" required>
+            </div>
+            <div class="field full">
+              <label class="required" for="request-date">Ngày yêu cầu / 下单日期</label>
+              <input id="request-date" type="date" required>
+            </div>
+          </div>
+
+          <div class="section-title materials-head"><span class="badge">BƯỚC 2 / 第二步</span><h2>Danh sách vật tư</h2></div>
+          <div class="materials" id="materials"></div>
+          <button class="add-row" type="button" id="add-material">＋ Thêm vật tư khác / 添加材料</button>
+
+          <div class="message" id="message" role="status" aria-live="polite"></div>
+          <div class="form-footer">
+            <div class="sync"><span class="sync-dot"></span><span>Đồng bộ với Google Form · 自动保存到表格</span></div>
+            <button class="submit" id="submit-button" type="submit">Gửi yêu cầu 下单 →</button>
+          </div>
+          <div class="fallback">Nếu cần, bạn vẫn có thể <a href="https://docs.google.com/forms/d/e/1FAIpQLSdtVZWBtpXsXloH0nWZosGEDHKMMzd3qQI6SeLlDo-BpjOBvg/viewform" target="_blank" rel="noopener">mở Google Form gốc</a>.</div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <iframe name="submission-frame" id="submission-frame" title="Gửi Google Form" hidden></iframe>
+  <form id="google-form" action="https://docs.google.com/forms/d/e/1FAIpQLSdtVZWBtpXsXloH0nWZosGEDHKMMzd3qQI6SeLlDo-BpjOBvg/formResponse" method="post" target="submission-frame" hidden>
+    <input name="entry.1552090422_year" id="g-request-year">
+    <input name="entry.1552090422_month" id="g-request-month">
+    <input name="entry.1552090422_day" id="g-request-day">
+    <input name="entry.1000302853" id="g-requester">
+    <input name="entry.497966410" id="g-project">
+    <input name="entry.1537122694" id="g-materials">
+    <input name="entry.1870139854" id="g-urgency">
+    <input name="entry.380240858_year" id="g-needed-year">
+    <input name="entry.380240858_month" id="g-needed-month">
+    <input name="entry.380240858_day" id="g-needed-day">
+    <input name="fvv" value="1">
+    <input name="pageHistory" value="0,1">
+  </form>
+
+  <template id="material-template">
+    <div class="material-row">
+      <div class="index">1</div>
+      <div class="field"><label class="required">Tên vật tư / 材料名称</label><input class="material-name" autocomplete="off" placeholder="Ví dụ: Dây điện" required></div>
+      <div class="field"><label class="required">Quy cách / 规格</label><input class="material-spec" autocomplete="off" placeholder="Ví dụ: 5×4 mm²" required></div>
+      <div class="field"><label class="required">Số lượng / 数量</label><input class="material-qty" type="number" min="0.01" step="any" inputmode="decimal" required></div>
+      <div class="field"><label class="required">Đơn vị / 单位</label><select class="material-unit" required><option value="">Chọn</option><option>cái / 个</option><option>bộ / 套</option><option>mét / 米</option><option>kg / 公斤</option><option>cuộn / 卷</option><option>hộp / 盒</option><option>tấm / 张</option><option>ống / 支</option><option>khác / 其他</option></select></div>
+      <button class="remove" type="button" title="Xóa vật tư" aria-label="Xóa vật tư">×</button>
+      <div class="field extra"><label>Yêu cầu thêm / 详细要求</label><input class="material-extra" autocomplete="off" placeholder="Màu sắc, cấp chịu áp… (nếu có)"></div>
+    </div>
+  </template>
+
+  <script>
+    const purchaseForm = document.querySelector('#purchase-form');
+    const googleForm = document.querySelector('#google-form');
+    const materials = document.querySelector('#materials');
+    const template = document.querySelector('#material-template');
+    const message = document.querySelector('#message');
+    const submitButton = document.querySelector('#submit-button');
+    const iframe = document.querySelector('#submission-frame');
+    let submissionPending = false;
+
+    function localToday() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().slice(0, 10);
+    }
+
+    function addMaterial(values = {}) {
+      const fragment = template.content.cloneNode(true);
+      const row = fragment.querySelector('.material-row');
+      row.querySelector('.material-name').value = values.name || '';
+      row.querySelector('.material-spec').value = values.spec || '';
+      row.querySelector('.material-qty').value = values.qty || '';
+      row.querySelector('.material-unit').value = values.unit || '';
+      row.querySelector('.material-extra').value = values.extra || '';
+      row.querySelector('.remove').addEventListener('click', () => {
+        row.remove();
+        renumberMaterials();
+      });
+      materials.appendChild(fragment);
+      renumberMaterials();
+    }
+
+    function renumberMaterials() {
+      const rows = [...materials.querySelectorAll('.material-row')];
+      rows.forEach((row, index) => {
+        row.querySelector('.index').textContent = index + 1;
+        row.querySelector('.remove').disabled = rows.length === 1;
+      });
+    }
+
+    function splitDate(value) {
+      const [year, month, day] = value.split('-');
+      return { year, month: String(Number(month)), day: String(Number(day)) };
+    }
+
+    function put(id, value) { document.querySelector(id).value = value; }
+
+    function buildMaterialText() {
+      return [...materials.querySelectorAll('.material-row')].map((row, index) => {
+        const name = row.querySelector('.material-name').value.trim();
+        const spec = row.querySelector('.material-spec').value.trim();
+        const qty = row.querySelector('.material-qty').value.trim();
+        const unit = row.querySelector('.material-unit').value;
+        const extra = row.querySelector('.material-extra').value.trim();
+        return `${index + 1}. Tên/名称: ${name} | Quy cách/规格: ${spec} | Số lượng/数量: ${qty} ${unit}${extra ? ` | Yêu cầu/要求: ${extra}` : ''}`;
+      }).join('\n');
+    }
+
+    function showMessage(type, html) {
+      message.className = `message show ${type}`;
+      message.innerHTML = html;
+      message.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    document.querySelector('#add-material').addEventListener('click', () => addMaterial());
+
+    purchaseForm.addEventListener('submit', event => {
+      event.preventDefault();
+      message.className = 'message';
+      if (!purchaseForm.checkValidity()) {
+        purchaseForm.reportValidity();
+        showMessage('error', '<strong>Vui lòng điền đủ các ô bắt buộc.</strong><br>请填写所有必填信息。');
+        return;
+      }
+
+      const requestDate = splitDate(document.querySelector('#request-date').value);
+      const neededDate = splitDate(document.querySelector('#needed-date').value);
+      put('#g-request-year', requestDate.year);
+      put('#g-request-month', requestDate.month);
+      put('#g-request-day', requestDate.day);
+      put('#g-requester', document.querySelector('#requester').value);
+      put('#g-project', document.querySelector('#project').value);
+      put('#g-materials', buildMaterialText());
+      put('#g-urgency', document.querySelector('#urgency').value);
+      put('#g-needed-year', neededDate.year);
+      put('#g-needed-month', neededDate.month);
+      put('#g-needed-day', neededDate.day);
+
+      submissionPending = true;
+      submitButton.disabled = true;
+      submitButton.textContent = 'Đang gửi… / 提交中…';
+      googleForm.submit();
+
+      window.setTimeout(() => {
+        if (submissionPending) finishSubmission();
+      }, 5000);
+    });
+
+    function finishSubmission() {
+      if (!submissionPending) return;
+      submissionPending = false;
+      const requester = document.querySelector('#requester').value;
+      const project = document.querySelector('#project').value;
+      showMessage('success', `<strong>Đã gửi yêu cầu 下单 thành công.</strong><br>${requester} · ${project}<br>Dữ liệu đã được chuyển tới Google Form và Sheet 下单.`);
+      submitButton.disabled = false;
+      submitButton.textContent = 'Gửi yêu cầu 下单 →';
+      purchaseForm.reset();
+      materials.innerHTML = '';
+      document.querySelector('#request-date').value = localToday();
+      addMaterial();
+    }
+
+    iframe.addEventListener('load', finishSubmission);
+    document.querySelector('#request-date').value = localToday();
+    addMaterial();
+  </script>
+</body>
+</html>
