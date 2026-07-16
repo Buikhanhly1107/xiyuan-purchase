@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174f3f">
+  <title>Kho nhà cung cấp · Xiyuan Purchase</title>
+  <style>
+    :root{--ink:#17352d;--muted:#68766f;--green:#1d765d;--dark:#164d3d;--soft:#e8f4ed;--gold:#e7c678;--line:#dce6df;--paper:#fff;--page:#f4f8f3;--shadow:0 18px 46px rgba(28,71,57,.10)}
+    *{box-sizing:border-box}body{margin:0;color:var(--ink);background:radial-gradient(circle at 6% 10%,rgba(211,232,215,.7),transparent 29rem),var(--page);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}button,input,select{font:inherit}a{color:inherit}.topbar{position:sticky;top:0;z-index:20;min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px max(24px,calc((100vw - 1320px)/2));background:rgba(255,255,255,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(10px)}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:#fff;background:var(--dark);font-size:22px;font-weight:800}.brand strong{display:block;font-size:17px}.brand small{display:block;margin-top:2px;color:var(--muted);font-size:10px;letter-spacing:.13em}.nav{display:flex;gap:8px;flex-wrap:wrap}.nav a{min-height:42px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:#fff;display:inline-flex;align-items:center;text-decoration:none;font-size:13px;font-weight:750}.nav a.active{color:#fff;background:var(--green);border-color:var(--green)}
+    .wrap{width:min(1220px,calc(100% - 36px));margin:34px auto 64px}.hero{position:relative;overflow:hidden;padding:38px;border-radius:27px;color:#fff;background:linear-gradient(135deg,var(--dark),#1b6b55);box-shadow:var(--shadow)}.hero:after{content:"供应商";position:absolute;right:-15px;bottom:-42px;font-size:110px;font-weight:900;color:rgba(255,255,255,.04)}.eyebrow{margin:0 0 12px;color:#a8d6c7;font-size:11px;font-weight:800;letter-spacing:.18em}.hero h1{position:relative;z-index:1;margin:0;font-size:clamp(30px,5vw,52px);font-weight:450;letter-spacing:-.04em}.hero h1 em{color:var(--gold);font-family:Georgia,serif;font-weight:400}.hero p{position:relative;z-index:1;max-width:720px;margin:16px 0 0;color:#d7e6e0;line-height:1.65}.stats{position:relative;z-index:1;display:flex;gap:12px;margin-top:25px;flex-wrap:wrap}.stat{min-width:130px;padding:13px 16px;border:1px solid rgba(255,255,255,.14);border-radius:15px;background:rgba(255,255,255,.07)}.stat b{display:block;font-size:22px}.stat span{font-size:11px;color:#b9d4cb}
+    .search-card{margin-top:22px;padding:24px;border:1px solid var(--line);border-radius:22px;background:var(--paper);box-shadow:var(--shadow)}.search-grid{display:grid;grid-template-columns:minmax(220px,2fr) 130px minmax(190px,1fr) 170px auto;gap:12px;align-items:end}.field{display:grid;gap:7px}.field label{font-size:11px;font-weight:800;color:#405c53}.field input,.field select{width:100%;min-height:47px;padding:10px 13px;border:1px solid #d9e3dc;border-radius:12px;background:#fbfcf9;color:var(--ink);outline:none}.field input:focus,.field select:focus{border-color:#3c9a7d;box-shadow:0 0 0 3px rgba(60,154,125,.12)}.search-button{min-height:47px;padding:0 20px;border:0;border-radius:12px;color:#fff;background:var(--green);font-weight:800;cursor:pointer}.hint{margin:12px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+    .section-head{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:30px 0 14px}.section-head h2{margin:0;font-size:22px}.section-head p{margin:4px 0 0;color:var(--muted);font-size:13px}.result-count{font-size:12px;color:var(--muted)}.results{display:grid;gap:12px}.result{display:grid;grid-template-columns:58px minmax(0,1.5fr) minmax(150px,.7fr) minmax(170px,.8fr);gap:18px;align-items:center;padding:20px;border:1px solid var(--line);border-radius:20px;background:#fff}.rank{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;background:var(--soft);color:var(--green);font-weight:900}.result.best{border-color:#82bca8;box-shadow:0 10px 28px rgba(29,118,93,.10)}.result.best .rank{color:#5a4514;background:#f5e7bd}.supplier-name{margin:0;font-size:18px}.aliases{margin-top:4px;color:var(--muted);font-size:12px}.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.tag{padding:5px 8px;border-radius:999px;background:#f0f5f1;color:#3f6558;font-size:10px;font-weight:750}.metric b{display:block;font-size:16px}.metric span{display:block;margin-top:3px;color:var(--muted);font-size:11px}.reason{padding:12px;border-radius:13px;background:#f8faf7;font-size:12px;line-height:1.5}.empty{padding:38px 24px;border:1px dashed #a9c2b7;border-radius:20px;background:rgba(255,255,255,.55);text-align:center;color:var(--muted)}
+    .lower{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(270px,.8fr);gap:20px;margin-top:30px}.panel{padding:22px;border:1px solid var(--line);border-radius:20px;background:#fff}.panel h2{margin:0 0 14px;font-size:19px}.supplier-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.supplier-card{padding:14px;border:1px solid var(--line);border-radius:14px;background:#fbfcf9}.supplier-card strong{display:block}.supplier-card small{display:block;margin-top:5px;color:var(--muted);line-height:1.4}.template{white-space:pre-wrap;padding:14px;border-radius:13px;background:#153f33;color:#e4f1ec;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}.copy{width:100%;min-height:42px;margin-top:10px;border:1px solid #55a58b;border-radius:11px;color:var(--green);background:#f4fbf7;font-weight:800;cursor:pointer}.privacy{margin-top:12px;color:var(--muted);font-size:11px;line-height:1.5}
+    @media(max-width:900px){.search-grid{grid-template-columns:1fr 1fr}.search-grid .query{grid-column:1/-1}.search-button{width:100%}.result{grid-template-columns:50px 1fr}.result .metric,.result .reason{grid-column:2}.lower{grid-template-columns:1fr}}
+    @media(max-width:620px){.topbar{padding:10px 14px}.brand small{display:none}.nav a{padding:0 10px;font-size:11px}.wrap{width:min(100% - 20px,620px);margin-top:14px}.hero{padding:28px 22px;border-radius:21px}.search-card{padding:16px}.search-grid{grid-template-columns:1fr}.search-grid .query{grid-column:auto}.result{grid-template-columns:42px 1fr;padding:15px;gap:12px}.rank{width:42px;height:42px}.supplier-list{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="mark">惜</div><div><strong>惜缘采购 · Xiyuan Purchase</strong><small>SUPPLIER INTELLIGENCE</small></div></div>
+    <nav class="nav"><a href="index.html">＋ Gửi 下单</a><a class="active" href="suppliers.html">◫ Kho nhà cung cấp</a></nav>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <p class="eyebrow">供应商资料库 · KHO NHÀ CUNG CẤP</p>
+      <h1>Tìm nơi mua <em>phù hợp nhất.</em></h1>
+      <p>So sánh theo tổng chi phí thực tế, tốc độ giao hàng, hóa đơn và lịch sử hợp tác — không chỉ nhìn vào đơn giá.</p>
+      <div class="stats"><div class="stat"><b id="supplier-total">0</b><span>Nhà cung cấp</span></div><div class="stat"><b id="purchase-total">0</b><span>Lần mua đã lưu</span></div><div class="stat"><b id="category-total">0</b><span>Nhóm vật tư</span></div><div class="stat"><b id="updated-at">—</b><span>Cập nhật gần nhất</span></div></div>
+    </section>
+
+    <section class="search-card" aria-label="Tìm nhà cung cấp">
+      <div class="search-grid">
+        <div class="field query"><label for="query">Bạn cần mua gì? / 采购什么</label><input id="query" type="search" placeholder="Ví dụ: V3x3 lỗ, dây điện 10mm², 角铁…"></div>
+        <div class="field"><label for="quantity">Số lượng</label><input id="quantity" type="number" min="0" step="any" placeholder="50"></div>
+        <div class="field"><label for="project">Công trình hoặc khu vực</label><input id="project" placeholder="Ví dụ: 明杰, Nghệ An"></div>
+        <div class="field"><label for="priority">Ưu tiên</label><select id="priority"><option value="balanced">Cân bằng tốt nhất</option><option value="price">Tổng chi phí thấp</option><option value="speed">Giao hàng nhanh</option><option value="invoice">Bắt buộc hóa đơn</option></select></div>
+        <button class="search-button" id="search" type="button">Tìm nhà cung cấp</button>
+      </div>
+      <p class="hint">Có thể tìm bằng tiếng Việt, tiếng Trung, tên gọi tắt hoặc quy cách vật tư. Kết quả sử dụng dữ liệu mua hàng thực tế đã lưu.</p>
+    </section>
+
+    <div class="section-head"><div><h2>Đề xuất nhà cung cấp</h2><p id="result-subtitle">Nhập vật tư để bắt đầu so sánh.</p></div><span class="result-count" id="result-count"></span></div>
+    <section class="results" id="results"><div class="empty">Nhập tên vật tư ở phía trên. Khi đã có lịch sử mua, hệ thống sẽ so sánh giá thực tế, phí vận chuyển và các yếu tố liên quan.</div></section>
+
+    <section class="lower">
+      <div class="panel"><h2>Danh bạ hiện có</h2><div class="supplier-list" id="supplier-list"></div></div>
+      <aside class="panel"><h2>Mẫu gửi để cập nhật</h2><div class="template" id="message-template">Ngày mua:
+Nhà cung cấp:
+Công trình:
+Mặt hàng + quy cách:
+Số lượng + đơn vị:
+Đơn giá:
+Phí vận chuyển:
+公户/私户:
+Hóa đơn:
+Ngày nhận hàng:
+Chất lượng/ghi chú:</div><button class="copy" id="copy" type="button">Sao chép mẫu</button><p class="privacy">Trang công khai chỉ lưu dữ liệu nghiệp vụ cần thiết. Không lưu số tài khoản ngân hàng hoặc thông tin bảo mật.</p></aside>
+    </section>
+  </main>
+  <script src="suppliers-data.js"></script>
+  <script>
+    const data=window.XIYUAN_SUPPLIER_DATA||{suppliers:[],purchases:[]};
+    const $=s=>document.querySelector(s);
+    const fold=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d').replace(/[^a-z0-9\u3400-\u9fff]+/g,' ').trim();
+    const money=value=>Number.isFinite(value)?new Intl.NumberFormat('vi-VN').format(Math.round(value))+' ₫':'Chưa có giá';
+    const searchable=s=>fold([s.name,...(s.aliases||[]),...(s.categories||[])].join(' '));
+    const purchaseText=p=>fold([p.item,p.spec,p.category,p.project,p.area].join(' '));
+    function matchingPurchases(supplierId,query){const q=fold(query);return data.purchases.filter(p=>p.supplierId===supplierId&&(!q||purchaseText(p).includes(q)||q.split(' ').every(t=>purchaseText(p).includes(t))))}
+    function lastPurchase(items){return [...items].sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0]}
+    function landed(p,quantity){if(!p||!Number.isFinite(Number(p.unitPrice)))return null;const qty=Number(quantity)||Number(p.quantity)||1;const goods=Number(p.unitPrice)*qty;const shipping=Number(p.shipping)||0;const other=Number(p.otherCost)||0;return (goods+shipping+other)/qty}
+    function scoreSupplier(s,query,quantity,project,priority){const purchases=matchingPurchases(s.id,query);const latest=lastPurchase(purchases);const text=searchable(s);const tokens=fold(query).split(' ').filter(Boolean);let match=tokens.length?tokens.filter(t=>text.includes(t)||(latest&&purchaseText(latest).includes(t))).length/tokens.length:0;let score=match*35;const rating=Number(s.rating);if(Number.isFinite(rating))score+=rating/5*20;const days=Number(s.deliveryDays);if(Number.isFinite(days))score+=Math.max(0,20-days*3);if(project&&fold([s.area,latest&&latest.project,latest&&latest.area].join(' ')).includes(fold(project)))score+=10;if(latest)score+=15;if(priority==='speed'&&Number.isFinite(days))score+=Math.max(0,20-days*4);if(priority==='invoice'&&s.invoice===true)score+=25;if(priority==='invoice'&&s.invoice===false)score-=100;return {s,purchases,latest,cost:landed(latest,quantity),score,match}}
+    function reasonFor(r,priority){const parts=[];if(r.latest)parts.push('Có giá mua gần nhất ngày '+r.latest.date);else parts.push('Chưa có giá mua thực tế');if(Number.isFinite(Number(r.s.deliveryDays)))parts.push('thường giao '+r.s.deliveryDays+' ngày');if(r.s.invoice===true)parts.push('có hóa đơn');if(priority==='invoice'&&r.s.invoice!==true)parts.push('chưa xác nhận hóa đơn');return parts.join(' · ')+'.'}
+    function renderDirectory(){const list=$('#supplier-list');list.innerHTML=data.suppliers.map(s=>`<article class="supplier-card"><strong>${s.name}</strong><small>${[...(s.aliases||[]),...(s.categories||[])].join(' · ')||s.note||'Chờ bổ sung thông tin'}</small></article>`).join('')||'<div class="empty">Chưa có nhà cung cấp.</div>'}
+    function renderStats(){const cats=new Set(data.suppliers.flatMap(s=>s.categories||[]).map(fold));$('#supplier-total').textContent=data.suppliers.length;$('#purchase-total').textContent=data.purchases.length;$('#category-total').textContent=cats.size;$('#updated-at').textContent=data.updatedAt?data.updatedAt.split('-').reverse().join('/'):'—'}
+    function search(){const query=$('#query').value.trim();const quantity=$('#quantity').value;const project=$('#project').value.trim();const priority=$('#priority').value;if(!query){$('#results').innerHTML='<div class="empty">Vui lòng nhập tên vật tư hoặc quy cách cần mua.</div>';$('#result-count').textContent='';return}let ranked=data.suppliers.map(s=>scoreSupplier(s,query,quantity,project,priority)).filter(r=>r.match>0||r.purchases.length>0);const priced=ranked.filter(r=>Number.isFinite(r.cost));const minCost=priced.length?Math.min(...priced.map(r=>r.cost)):null;ranked.forEach(r=>{if(minCost&&r.cost)r.score+=(minCost/r.cost)*(priority==='price'?35:20)});ranked.sort((a,b)=>b.score-a.score);$('#result-subtitle').textContent=`Kết quả cho “${query}”${project?' · '+project:''}`;$('#result-count').textContent=ranked.length+' kết quả';if(!ranked.length){$('#results').innerHTML='<div class="empty">Chưa tìm thấy nhà cung cấp phù hợp trong dữ liệu hiện có. Hãy gửi thông tin đơn mua để bổ sung kho dữ liệu.</div>';return}$('#results').innerHTML=ranked.map((r,i)=>`<article class="result ${i===0?'best':''}"><div class="rank">${i+1}</div><div><h3 class="supplier-name">${r.s.name}</h3><div class="aliases">${(r.s.aliases||[]).join(' · ')||'Nhà cung cấp Xiyuan'}</div><div class="tags">${(r.s.categories||[]).slice(0,4).map(x=>`<span class="tag">${x}</span>`).join('')}</div></div><div class="metric"><b>${money(r.cost)}</b><span>${r.cost?'Chi phí/đơn vị ước tính':'Cần thêm lịch sử mua'}</span></div><div class="reason"><b>${i===0?'Đề xuất phù hợp nhất':'Lựa chọn '+(i+1)}</b><br>${reasonFor(r,priority)}</div></article>`).join('')}
+    $('#search').addEventListener('click',search);$('#query').addEventListener('keydown',e=>{if(e.key==='Enter')search()});$('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#message-template').textContent);$('#copy').textContent='Đã sao chép ✓';setTimeout(()=>$('#copy').textContent='Sao chép mẫu',1800)}catch(e){$('#copy').textContent='Hãy bôi đen và sao chép'}});renderStats();renderDirectory();
+  </script>
+</body>
+</html>
