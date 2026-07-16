@@ -135,8 +135,6 @@
     .file-input { min-height: 48px; padding: 5px; background: white; }
     .file-input::file-selector-button { min-height: 36px; margin-right: 10px; padding: 0 12px; border: 0; border-radius: 9px; color: white; background: var(--green); font-weight: 750; cursor: pointer; }
     .file-help { margin-top: 8px; color: var(--muted); font-size: 11px; line-height: 1.5; }
-    .pin-field { width: min(290px, 100%); margin-top: 13px; }
-    .pin-field[hidden] { display: none; }
     .form-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
     .sync { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
     .sync-dot { width: 9px; height: 9px; border-radius: 50%; background: #25a36f; box-shadow: 0 0 0 4px #e1f4e9; }
@@ -278,11 +276,7 @@
               <span class="optional">KHÔNG BẮT BUỘC</span>
             </div>
             <input class="file-input" id="attachments" type="file" multiple accept=".jpg,.jpeg,.png,.pdf,.xls,.xlsx,.doc,.docx,image/jpeg,image/png,application/pdf">
-            <div class="file-help" id="file-summary">Tối đa 3 tệp, tổng dung lượng không quá 10 MB.</div>
-            <div class="field pin-field" id="pin-field" hidden>
-              <label class="required" for="upload-pin">Mã tải tệp / 上传码</label>
-              <input id="upload-pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="Nhập mã 6 số">
-            </div>
+            <div class="file-help" id="file-summary">Tối đa 3 tệp, tổng dung lượng không quá 10 MB. Không cần đăng nhập.</div>
           </div>
 
           <div class="message" id="message" role="status" aria-live="polite"></div>
@@ -336,8 +330,6 @@
     const iframe = document.querySelector('#submission-frame');
     const attachmentsInput = document.querySelector('#attachments');
     const fileSummary = document.querySelector('#file-summary');
-    const pinField = document.querySelector('#pin-field');
-    const pinInput = document.querySelector('#upload-pin');
     const catalogStatus = document.querySelector('#catalog-status');
     const requesterSelect = document.querySelector('#requester');
     const projectSelect = document.querySelector('#project');
@@ -346,7 +338,7 @@
     const allowedFileExtensions = new Set(['jpg', 'jpeg', 'png', 'pdf', 'xls', 'xlsx', 'doc', 'docx']);
     const maxFiles = 3;
     const maxTotalBytes = 10 * 1024 * 1024;
-    const uploadEndpoint = 'https://script.google.com/macros/s/AKfycbwgDkBp3YIM3t12e7OUPJFYN1Y_NGjfWD58sbdtSa8JXLzsDJIyZgM27kNMYVNZXDwq5g/exec';
+    const uploadEndpoint = 'https://script.google.com/macros/s/AKfycbyfTT8Jd0jpEHW0Fnv66IwfWw66S_17_JVw-eiUzOS5XAvGzmga_L0oNZfBh-TllfCwXA/exec';
     let submissionPending = false;
     let uploadPending = false;
     let uploadTimer = null;
@@ -503,9 +495,7 @@
     }
 
     function resetAttachmentState() {
-      fileSummary.textContent = 'Tối đa 3 tệp, tổng dung lượng không quá 10 MB.';
-      pinField.hidden = true;
-      pinInput.required = false;
+      fileSummary.textContent = 'Tối đa 3 tệp, tổng dung lượng không quá 10 MB. Không cần đăng nhập.';
     }
 
     attachmentsInput.addEventListener('change', () => {
@@ -517,11 +507,9 @@
         return;
       }
       message.className = 'message';
-      pinField.hidden = result.files.length === 0;
-      pinInput.required = result.files.length > 0;
       fileSummary.textContent = result.files.length
         ? `${result.files.length} tệp đã chọn · ${formatBytes(result.totalBytes)}: ${result.files.map(file => file.name).join(', ')}`
-        : 'Tối đa 3 tệp, tổng dung lượng không quá 10 MB.';
+        : 'Tối đa 3 tệp, tổng dung lượng không quá 10 MB. Không cần đăng nhập.';
     });
 
     function readFileBase64(file) {
@@ -620,7 +608,6 @@
         uploadRequestId = createUploadRequestId();
         const payload = JSON.stringify({
           requestId: uploadRequestId,
-          pin: pinInput.value,
           requestDate: document.querySelector('#request-date').value,
           requester: requesterSelect.value,
           project: projectSelect.value,
@@ -678,11 +665,6 @@
         return;
       }
       if (fileResult.files.length) {
-        if (!/^\d{6}$/.test(pinInput.value)) {
-          showMessage('error', '<strong>Vui lòng nhập đúng mã tải tệp gồm 6 số.</strong><br>请输入6位上传码。');
-          pinInput.focus();
-          return;
-        }
         await submitWithFiles(fileResult.files);
         return;
       }
@@ -749,7 +731,6 @@
       materials.innerHTML = '';
       document.querySelector('#request-date').value = localToday();
       resetAttachmentState();
-      pinInput.value = '';
       addMaterial();
     }
 
